@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  altar-de-almas:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - altar-network
+
+networks:
+  altar-network:
+    driver: bridge
+
+# Para desarrollo local
+# docker-compose up --build

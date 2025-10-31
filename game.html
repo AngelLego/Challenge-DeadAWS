@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌺 Altar de Almas: La Travesía de Ángel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            color: white;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #gameCanvas {
+            border: 3px solid #8B4513;
+            border-radius: 10px;
+            background: #2C1810;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+        }
+        
+        .ui-panel {
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #ff6b35;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        
+        .btn {
+            background: #ff6b35;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .btn:hover {
+            background: #e55a2b;
+        }
+        
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>   
+ <div id="gameContainer">
+        <canvas id="gameCanvas" width="960" height="600"></canvas>
+        
+        <!-- UI del juego -->
+        <div id="ui">
+            <div class="ui-panel">
+                <h3>🌺 Altar de Almas</h3>
+                <p>Estado: <span id="currentState">Ciudad de México</span></p>
+                <p>Objetos: <span id="itemCount">0</span>/30</p>
+                <p>Puntos Espirituales: <span id="spiritualPoints">0</span></p>
+            </div>
+            
+            <div class="ui-panel" id="tutorialPanel">
+                <h4>📚 Tutorial</h4>
+                <p id="tutorialText">¡Bienvenido! Usa WASD para mover a Ángel y ESPACIO para interactuar.</p>
+            </div>
+        </div>
+        
+        <!-- Controles -->
+        <div id="controls">
+            <button class="btn" onclick="toggleInventory()">📦 Inventario (Tab)</button>
+            <button class="btn" onclick="toggleMap()">🗺️ Mapa (M)</button>
+            <button class="btn" onclick="showInfo()">ℹ️ Info (I)</button>
+            <button class="btn" onclick="togglePause()">⏸️ Pausa (Esc)</button>
+        </div>
+        
+        <!-- Controles móviles -->
+        <div id="mobileControls">
+            <div style="display: flex; flex-direction: column; align-items: center;">
+                <button class="btn" onclick="movePlayer(0, -1)">⬆️</button>
+                <div>
+                    <button class="btn" onclick="movePlayer(-1, 0)">⬅️</button>
+                    <button class="btn" onclick="interact()">🤝</button>
+                    <button class="btn" onclick="movePlayer(1, 0)">➡️</button>
+                </div>
+                <button class="btn" onclick="movePlayer(0, 1)">⬇️</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 🎮 ALTAR DE ALMAS - JUEGO COMPLETO FUNCIONAL
+        
+        // Canvas y contexto
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Estado del juego
+        let gameState = {
+            currentState: 'cdmx',
+            player: {
+                x: 480,
+                y: 300,
+                width: 40,
+                height: 40,
+                color: '#4A90E2',
+                speed: 3
+            },
+            inventory: [],
+            spiritualPoints: 0,
+            objects: [],
+            altar: {
+                items: {},
+                isComplete: false
+            },
+            tutorial: {
+                step: 0,
+                active: true
+            },
+            keys: {},
+            paused: false,
+            gameCompleted: false
+        };
+        
+        // Estados mexicanos con datos culturales
+        const mexicanStates = {
+            cdmx: {
+                name: 'Ciudad de México',
+                color: '#8B4513',
+                objects: [
+                    { name: 'Cempasúchil', x: 200, y: 150, type: 'flower', points: 25, collected: false },
+                    { name: 'Veladora', x: 700, y: 400, type: 'candle', points: 30, collected: false },
+                    { name: 'Pan de Muerto', x: 400, y: 500, type: 'food', points: 40, collected: false }
+                ],
+                recipe: 'Tamales de Dulce',
+                description: 'Capital de México, centro de tradiciones del Día de Muertos'
+            },
+            puebla: {
+                name: 'Puebla',
+                color: '#654321',
+                objects: [
+                    { name: 'Mole Poblano', x: 300, y: 200, type: 'food', points: 50, collected: false },
+                    { name: 'Papel Picado', x: 600, y: 300, type: 'decoration', points: 20, collected: false }
+                ],
+                recipe: 'Mole Poblano Tradicional',
+                description: 'Cuna del mole poblano y tradiciones coloniales'
+            },
+            oaxaca: {
+                name: 'Oaxaca',
+                color: '#8B0000',
+                objects: [
+                    { name: 'Copal', x: 250, y: 350, type: 'incense', points: 35, collected: false },
+                    { name: 'Chocolate', x: 500, y: 180, type: 'drink', points: 30, collected: false }
+                ],
+                recipe: 'Mole Oaxaqueño',
+                description: 'Patrimonio Cultural de la Humanidad por sus tradiciones'
+            }
+        };
+        
+        // Inicializar objetos del estado actual
+        function initializeCurrentState() {
+            const state = mexicanStates[gameState.currentState];
+            gameState.objects = [...state.objects];
+            updateUI();
+        }
+        
+        // Dibujar el juego
+        function draw() {
+            // Limpiar canvas
+            ctx.fillStyle = mexicanStates[gameState.currentState].color;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Dibujar decoración de fondo
+            drawBackground();
+            
+            // Dibujar objetos recolectables
+            gameState.objects.forEach(obj => {
+                if (!obj.collected) {
+                    drawObject(obj);
+                }
+            });
+            
+            // Dibujar jugador (Ángel)
+            drawPlayer();
+            
+            // Dibujar altar si está en modo construcción
+            if (gameState.showAltar) {
+                drawAltar();
+            }
+            
+            // Dibujar UI de pausa
+            if (gameState.paused) {
+                drawPauseScreen();
+            }
+        }
+        
+        function drawBackground() {
+            // Dibujar patrón de papel picado
+            ctx.fillStyle = 'rgba(255, 107, 53, 0.3)';
+            for (let i = 0; i < 5; i++) {
+                ctx.fillRect(i * 200, 0, 20, canvas.height);
+            }
+            
+            // Dibujar flores decorativas
+            ctx.fillStyle = 'rgba(255, 165, 0, 0.5)';
+            for (let i = 0; i < 8; i++) {
+                const x = (i * 120) + 60;
+                const y = 50;
+                drawFlower(x, y, 15);
+            }
+        }
+        
+        function drawFlower(x, y, size) {
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const angle = (i * Math.PI) / 4;
+                const petalX = x + Math.cos(angle) * size;
+                const petalY = y + Math.sin(angle) * size;
+                ctx.arc(petalX, petalY, size/2, 0, Math.PI * 2);
+            }
+            ctx.fill();
+        }
+        
+        function drawObject(obj) {
+            // Efecto de brillo
+            ctx.shadowColor = '#FFD700';
+            ctx.shadowBlur = 10;
+            
+            // Dibujar objeto según tipo
+            switch(obj.type) {
+                case 'flower':
+                    ctx.fillStyle = '#FFA500';
+                    drawFlower(obj.x, obj.y, 20);
+                    break;
+                case 'candle':
+                    ctx.fillStyle = '#FFFF00';
+                    ctx.fillRect(obj.x - 10, obj.y - 20, 20, 40);
+                    // Llama
+                    ctx.fillStyle = '#FF4500';
+                    ctx.beginPath();
+                    ctx.arc(obj.x, obj.y - 25, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                case 'food':
+                    ctx.fillStyle = '#8B4513';
+                    ctx.beginPath();
+                    ctx.arc(obj.x, obj.y, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                case 'decoration':
+                    ctx.fillStyle = '#FF69B4';
+                    ctx.fillRect(obj.x - 15, obj.y - 10, 30, 20);
+                    break;
+                case 'incense':
+                    ctx.fillStyle = '#8A2BE2';
+                    ctx.fillRect(obj.x - 5, obj.y - 15, 10, 30);
+                    break;
+                case 'drink':
+                    ctx.fillStyle = '#654321';
+                    ctx.fillRect(obj.x - 12, obj.y - 15, 24, 30);
+                    break;
+            }
+            
+            // Resetear sombra
+            ctx.shadowBlur = 0;
+            
+            // Texto del objeto
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(obj.name, obj.x, obj.y + 35);
+        }
+        
+        function drawPlayer() {
+            // Sombra del jugador
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.arc(gameState.player.x, gameState.player.y + 25, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Cuerpo de Ángel
+            ctx.fillStyle = gameState.player.color;
+            ctx.fillRect(
+                gameState.player.x - gameState.player.width/2,
+                gameState.player.y - gameState.player.height/2,
+                gameState.player.width,
+                gameState.player.height
+            );
+            
+            // Cabeza
+            ctx.fillStyle = '#FDBCB4';
+            ctx.beginPath();
+            ctx.arc(gameState.player.x, gameState.player.y - 25, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Nombre del jugador
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Ángel', gameState.player.x, gameState.player.y - 45);
+        }
+        
+        function drawAltar() {
+            const altarX = canvas.width - 200;
+            const altarY = 100;
+            
+            // Base del altar
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(altarX, altarY, 150, 400);
+            
+            // Niveles del altar
+            ctx.fillStyle = '#A0522D';
+            ctx.fillRect(altarX + 10, altarY + 50, 130, 20);  // Nivel superior
+            ctx.fillRect(altarX + 10, altarY + 150, 130, 20); // Nivel medio
+            ctx.fillRect(altarX + 10, altarY + 250, 130, 20); // Nivel inferior
+            
+            // Dibujar objetos colocados en el altar
+            Object.keys(gameState.altar.items).forEach((position, index) => {
+                const item = gameState.altar.items[position];
+                const x = altarX + 30 + (index % 3) * 30;
+                const y = altarY + 80 + Math.floor(index / 3) * 100;
+                
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(x, y, 10, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'white';
+                ctx.font = '10px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(item.name.substring(0, 8), x, y + 20);
+            });
+            
+            // Título del altar
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('🕯️ Altar', altarX + 75, altarY + 30);
+        }
+        
+        function drawPauseScreen() {
+            ctx.fillStyle = 'rgba(0,0,0,0.8)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 48px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('⏸️ PAUSA', canvas.width/2, canvas.height/2);
+            
+            ctx.font = '20px Arial';
+            ctx.fillText('Presiona ESC para continuar', canvas.width/2, canvas.height/2 + 50);
+        }
+        
+        // Actualizar lógica del juego
+        function update() {
+            if (gameState.paused) return;
+            
+            // Movimiento del jugador
+            if (gameState.keys['w'] || gameState.keys['ArrowUp']) {
+                gameState.player.y = Math.max(30, gameState.player.y - gameState.player.speed);
+            }
+            if (gameState.keys['s'] || gameState.keys['ArrowDown']) {
+                gameState.player.y = Math.min(canvas.height - 30, gameState.player.y + gameState.player.speed);
+            }
+            if (gameState.keys['a'] || gameState.keys['ArrowLeft']) {
+                gameState.player.x = Math.max(30, gameState.player.x - gameState.player.speed);
+            }
+            if (gameState.keys['d'] || gameState.keys['ArrowRight']) {
+                gameState.player.x = Math.min(canvas.width - 30, gameState.player.x + gameState.player.speed);
+            }
+            
+            // Verificar colisiones con objetos
+            checkCollisions();
+            
+            // Actualizar tutorial
+            updateTutorial();
+        }
+        
+        function checkCollisions() {
+            gameState.objects.forEach(obj => {
+                if (!obj.collected) {
+                    const distance = Math.sqrt(
+                        Math.pow(gameState.player.x - obj.x, 2) + 
+                        Math.pow(gameState.player.y - obj.y, 2)
+                    );
+                    
+                    if (distance < 40) {
+                        // Mostrar indicador de interacción
+                        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                        ctx.font = '14px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('Presiona ESPACIO', obj.x, obj.y - 40);
+                    }
+                }
+            });
+        }
+        
+        function interact() {
+            gameState.objects.forEach(obj => {
+                if (!obj.collected) {
+                    const distance = Math.sqrt(
+                        Math.pow(gameState.player.x - obj.x, 2) + 
+                        Math.pow(gameState.player.y - obj.y, 2)
+                    );
+                    
+                    if (distance < 40) {
+                        collectObject(obj);
+                    }
+                }
+            });
+        }
+        
+        function collectObject(obj) {
+            obj.collected = true;
+            gameState.inventory.push(obj);
+            gameState.spiritualPoints += obj.points;
+            
+            // Verificar si se alcanzaron 30 objetos (juego completo)
+            if (gameState.inventory.length >= 30) {
+                checkGameCompletion();
+            }
+            
+            // Efecto visual de recolección
+            showCollectionEffect(obj.x, obj.y);
+            
+            // Actualizar UI
+            updateUI();
+            
+            // Mostrar información cultural
+            showCulturalInfo(obj);
+        }
+        
+        function showCollectionEffect(x, y) {
+            // Crear partículas doradas
+            for (let i = 0; i < 10; i++) {
+                setTimeout(() => {
+                    ctx.fillStyle = '#FFD700';
+                    ctx.beginPath();
+                    ctx.arc(
+                        x + (Math.random() - 0.5) * 50,
+                        y + (Math.random() - 0.5) * 50,
+                        Math.random() * 5 + 2,
+                        0, Math.PI * 2
+                    );
+                    ctx.fill();
+                }, i * 50);
+            }
+        }
+        
+        function checkGameCompletion() {
+            if (gameState.inventory.length >= 30 && !gameState.gameCompleted) {
+                gameState.gameCompleted = true;
+                gameState.paused = true;
+                
+                // Mostrar mensaje de felicitación
+                setTimeout(() => {
+                    const completionMessage = `🌺 ¡FELICIDADES! 🌺
+                    
+¡Tu altar está completo!
+
+Has recolectado ${gameState.inventory.length} objetos culturales y honrado la memoria de tu abuela con un hermoso altar del Día de Muertos.
+
+🕯️ El espíritu de la abuela sonríe desde el más allá
+🌼 Las tradiciones mexicanas viven en tu corazón
+✨ Has completado tu travesía espiritual
+
+¡Gracias por preservar nuestras tradiciones!`;
+                    
+                    alert(completionMessage);
+                    
+                    // Ofrecer opciones al jugador
+                    const continueGame = confirm("¿Te gustaría continuar explorando México para aprender más tradiciones?");
+                    
+                    if (continueGame) {
+                        gameState.paused = false;
+                        gameState.gameCompleted = false; // Permitir continuar jugando
+                    } else {
+                        // Mostrar estadísticas finales
+                        showFinalStats();
+                    }
+                }, 1000);
+            }
+        }
+        
+        function showFinalStats() {
+            const finalStats = `🏆 ESTADÍSTICAS FINALES 🏆
+
+📦 Objetos recolectados: ${gameState.inventory.length}
+🌟 Puntos espirituales: ${gameState.spiritualPoints}
+🗺️ Estado actual: ${mexicanStates[gameState.currentState].name}
+
+¡Gracias por jugar Altar de Almas!
+Has ayudado a preservar las tradiciones mexicanas.`;
+            
+            alert(finalStats);
+        }
+        
+        function showCulturalInfo(obj) {
+            const info = getCulturalInfo(obj);
+            document.getElementById('tutorialText').innerHTML = `
+                <strong>¡${obj.name} recolectado!</strong><br>
+                ${info}<br>
+                <em>+${obj.points} puntos espirituales</em>
+            `;
+        }
+        
+        function getCulturalInfo(obj) {
+            const culturalInfo = {
+                'Cempasúchil': 'La flor de cempasúchil guía a las almas con su aroma y color dorado brillante.',
+                'Veladora': 'Las velas iluminan el camino de regreso para las almas de los difuntos.',
+                'Pan de Muerto': 'El pan de muerto representa el ciclo de la vida y la muerte.',
+                'Mole Poblano': 'El mole poblano es el platillo nacional de México, creado en Puebla.',
+                'Papel Picado': 'El papel picado representa la alegría de la vida y la fragilidad de la existencia.',
+                'Copal': 'El copal purifica el ambiente y crea un puente entre mundos.',
+                'Chocolate': 'El chocolate era considerado sagrado por los aztecas y se ofrece a los difuntos.'
+            };
+            
+            return culturalInfo[obj.name] || 'Un elemento importante para el altar del Día de Muertos.';
+        }
+        
+        function updateTutorial() {
+            if (!gameState.tutorial.active) return;
+            
+            const tutorials = [
+                "¡Bienvenido a Altar de Almas! Usa WASD para mover a Ángel.",
+                "Acércate a los objetos brillantes y presiona ESPACIO para recolectarlos.",
+                "Cada objeto tiene un significado cultural especial en el Día de Muertos.",
+                "Recolecta objetos para ganar puntos espirituales y construir tu altar.",
+                "¡Explora diferentes estados de México para encontrar más tradiciones!"
+            ];
+            
+            if (gameState.tutorial.step < tutorials.length) {
+                document.getElementById('tutorialText').textContent = tutorials[gameState.tutorial.step];
+            } else {
+                gameState.tutorial.active = false;
+                document.getElementById('tutorialPanel').style.display = 'none';
+            }
+        }
+        
+        function updateUI() {
+            document.getElementById('currentState').textContent = mexicanStates[gameState.currentState].name;
+            document.getElementById('itemCount').textContent = gameState.inventory.length;
+            document.getElementById('spiritualPoints').textContent = gameState.spiritualPoints;
+        }
+        
+        // Funciones de UI
+        function toggleInventory() {
+            if (gameState.inventory.length === 0) {
+                alert('Tu inventario está vacío. ¡Recolecta objetos culturales!');
+                return;
+            }
+            
+            let inventoryText = '📦 INVENTARIO:\n\n';
+            gameState.inventory.forEach(item => {
+                inventoryText += `🌟 ${item.name} (+${item.points} puntos)\n`;
+            });
+            inventoryText += `\n✨ Total: ${gameState.spiritualPoints} puntos espirituales`;
+            
+            alert(inventoryText);
+        }
+        
+        function toggleMap() {
+            let mapText = '🗺️ ESTADOS DE MÉXICO:\n\n';
+            Object.keys(mexicanStates).forEach(key => {
+                const state = mexicanStates[key];
+                const current = key === gameState.currentState ? '👈 ACTUAL' : '';
+                mapText += `${state.name} ${current}\n${state.description}\n\n`;
+            });
+            
+            const newState = prompt(mapText + '\nEscribe el nombre del estado para viajar:\n- Ciudad de México\n- Puebla\n- Oaxaca');
+            
+            if (newState) {
+                const stateKey = Object.keys(mexicanStates).find(key => 
+                    mexicanStates[key].name.toLowerCase().includes(newState.toLowerCase())
+                );
+                
+                if (stateKey && stateKey !== gameState.currentState) {
+                    gameState.currentState = stateKey;
+                    initializeCurrentState();
+                    gameState.player.x = 100;
+                    gameState.player.y = 300;
+                    alert(`¡Bienvenido a ${mexicanStates[stateKey].name}!`);
+                }
+            }
+        }
+        
+        function showInfo() {
+            const state = mexicanStates[gameState.currentState];
+            alert(`ℹ️ INFORMACIÓN CULTURAL\n\n📍 ${state.name}\n\n${state.description}\n\n🍲 Receta tradicional: ${state.recipe}\n\n🌟 Objetos disponibles: ${state.objects.length}`);
+        }
+        
+        function togglePause() {
+            gameState.paused = !gameState.paused;
+        }
+        
+        // Controles móviles
+        function movePlayer(dx, dy) {
+            if (gameState.paused) return;
+            
+            gameState.player.x = Math.max(30, Math.min(canvas.width - 30, gameState.player.x + dx * 20));
+            gameState.player.y = Math.max(30, Math.min(canvas.height - 30, gameState.player.y + dy * 20));
+        }
+        
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            gameState.keys[e.key.toLowerCase()] = true;
+            
+            if (e.key === ' ') {
+                e.preventDefault();
+                interact();
+            }
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                toggleInventory();
+            }
+            if (e.key.toLowerCase() === 'm') {
+                toggleMap();
+            }
+            if (e.key.toLowerCase() === 'i') {
+                showInfo();
+            }
+            if (e.key === 'Escape') {
+                togglePause();
+            }
+            if (e.key === 'Enter' && gameState.tutorial.active) {
+                gameState.tutorial.step++;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            gameState.keys[e.key.toLowerCase()] = false;
+        });
+        
+        // Click en canvas para interactuar
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+            
+            // Mover jugador hacia el click
+            const dx = clickX - gameState.player.x;
+            const dy = clickY - gameState.player.y;
+            const distance = Math.sqrt(dx*dx + dy*dy);
+            
+            if (distance > 5) {
+                gameState.player.x += (dx / distance) * Math.min(distance, 50);
+                gameState.player.y += (dy / distance) * Math.min(distance, 50);
+            }
+        });
+        
+        // Loop principal del juego
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Inicializar juego
+        initializeCurrentState();
+        updateUI();
+        
+        // Mensaje de bienvenida
+        setTimeout(() => {
+            alert('🌺 ¡Bienvenido a Altar de Almas! 🌺\n\nEres Ángel, un joven que debe honrar a su abuela construyendo el altar de Día de Muertos más significativo.\n\nRecorre México, recolecta objetos sagrados y aprende sobre nuestras tradiciones.\n\n¡Que comience tu travesía!');
+        }, 1000);
+        
+        // Iniciar el juego
+        gameLoop();
+    </script>
+</body>
+</html>

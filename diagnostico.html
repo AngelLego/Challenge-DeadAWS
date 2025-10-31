@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔧 Diagnóstico - Altar de Almas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            color: white;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0,0,0,0.8);
+            padding: 30px;
+            border-radius: 15px;
+        }
+        
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 5px solid;
+        }
+        
+        .success {
+            background: rgba(0,255,0,0.2);
+            border-color: #00ff00;
+        }
+        
+        .error {
+            background: rgba(255,0,0,0.2);
+            border-color: #ff0000;
+        }
+        
+        .warning {
+            background: rgba(255,255,0,0.2);
+            border-color: #ffff00;
+        }
+        
+        .btn {
+            background: #ff6b35;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .btn:hover {
+            background: #e55a2b;
+        }
+        
+        #results {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Diagnóstico del Sistema</h1>
+        <p>Esta herramienta verifica la compatibilidad de tu navegador con Altar de Almas.</p>
+        
+        <button class="btn" onclick="runDiagnostics()">🧪 Ejecutar Diagnóstico</button>
+        <button class="btn" onclick="testGame()">🎮 Probar Juego</button>
+        <button class="btn" onclick="showSolutions()">💡 Soluciones</button>
+        
+        <div id="results"></div>
+        
+        <div style="margin-top: 30px;">
+            <h3>🔗 Enlaces de Prueba</h3>
+            <a href="altar-game.html" class="btn">🎮 Juego Principal</a>
+            <a href="test-game.html" class="btn">🧪 Juego de Prueba</a>
+            <a href="index.html" class="btn">📄 Página Principal</a>
+        </div>
+    </div>
+
+    <script>
+        function runDiagnostics() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<h3>🔍 Ejecutando diagnóstico...</h3>';
+            
+            const tests = [];
+            
+            // Test 1: JavaScript
+            try {
+                const testVar = 'test';
+                tests.push({
+                    name: 'JavaScript',
+                    status: 'success',
+                    message: 'JavaScript está funcionando correctamente'
+                });
+            } catch (e) {
+                tests.push({
+                    name: 'JavaScript',
+                    status: 'error',
+                    message: 'Error en JavaScript: ' + e.message
+                });
+            }
+            
+            // Test 2: Canvas
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                    tests.push({
+                        name: 'Canvas HTML5',
+                        status: 'success',
+                        message: 'Canvas HTML5 soportado'
+                    });
+                } else {
+                    tests.push({
+                        name: 'Canvas HTML5',
+                        status: 'error',
+                        message: 'Canvas HTML5 no soportado'
+                    });
+                }
+            } catch (e) {
+                tests.push({
+                    name: 'Canvas HTML5',
+                    status: 'error',
+                    message: 'Error con Canvas: ' + e.message
+                });
+            }
+            
+            // Test 3: LocalStorage
+            try {
+                localStorage.setItem('test', 'test');
+                localStorage.removeItem('test');
+                tests.push({
+                    name: 'LocalStorage',
+                    status: 'success',
+                    message: 'LocalStorage disponible para guardar progreso'
+                });
+            } catch (e) {
+                tests.push({
+                    name: 'LocalStorage',
+                    status: 'warning',
+                    message: 'LocalStorage no disponible - no se guardará progreso'
+                });
+            }
+            
+            // Test 4: Eventos de teclado
+            try {
+                document.addEventListener('keydown', function() {});
+                tests.push({
+                    name: 'Eventos de Teclado',
+                    status: 'success',
+                    message: 'Eventos de teclado soportados'
+                });
+            } catch (e) {
+                tests.push({
+                    name: 'Eventos de Teclado',
+                    status: 'error',
+                    message: 'Error con eventos de teclado: ' + e.message
+                });
+            }
+            
+            // Test 5: Información del navegador
+            const browserInfo = {
+                userAgent: navigator.userAgent,
+                platform: navigator.platform,
+                language: navigator.language,
+                cookieEnabled: navigator.cookieEnabled,
+                onLine: navigator.onLine
+            };
+            
+            tests.push({
+                name: 'Información del Navegador',
+                status: 'success',
+                message: `
+                    Navegador: ${getBrowserName()}<br>
+                    Plataforma: ${browserInfo.platform}<br>
+                    Idioma: ${browserInfo.language}<br>
+                    En línea: ${browserInfo.onLine ? 'Sí' : 'No'}
+                `
+            });
+            
+            // Test 6: Resolución de pantalla
+            tests.push({
+                name: 'Resolución de Pantalla',
+                status: screen.width >= 960 && screen.height >= 600 ? 'success' : 'warning',
+                message: `Resolución: ${screen.width}x${screen.height} (Recomendado: 960x600 o mayor)`
+            });
+            
+            // Mostrar resultados
+            displayResults(tests);
+        }
+        
+        function getBrowserName() {
+            const ua = navigator.userAgent;
+            if (ua.includes('Chrome')) return 'Chrome';
+            if (ua.includes('Firefox')) return 'Firefox';
+            if (ua.includes('Safari')) return 'Safari';
+            if (ua.includes('Edge')) return 'Edge';
+            if (ua.includes('Opera')) return 'Opera';
+            return 'Desconocido';
+        }
+        
+        function displayResults(tests) {
+            const results = document.getElementById('results');
+            let html = '<h3>📊 Resultados del Diagnóstico</h3>';
+            
+            tests.forEach(test => {
+                html += `
+                    <div class="test-result ${test.status}">
+                        <strong>${test.name}:</strong> ${test.message}
+                    </div>
+                `;
+            });
+            
+            const successCount = tests.filter(t => t.status === 'success').length;
+            const totalTests = tests.length;
+            
+            html += `
+                <div style="margin-top: 20px; padding: 15px; background: rgba(255,255,255,0.1); border-radius: 8px;">
+                    <h4>📈 Resumen</h4>
+                    <p>Pruebas exitosas: ${successCount}/${totalTests}</p>
+                    <p>Compatibilidad: ${successCount >= totalTests - 1 ? '✅ Excelente' : successCount >= totalTests - 2 ? '⚠️ Buena' : '❌ Limitada'}</p>
+                </div>
+            `;
+            
+            results.innerHTML = html;
+        }
+        
+        function testGame() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<h3>🎮 Probando funcionalidades del juego...</h3>';
+            
+            try {
+                // Crear canvas de prueba
+                const canvas = document.createElement('canvas');
+                canvas.width = 400;
+                canvas.height = 300;
+                canvas.style.border = '2px solid white';
+                canvas.style.borderRadius = '8px';
+                canvas.style.background = '#2C1810';
+                
+                const ctx = canvas.getContext('2d');
+                
+                // Dibujar elementos de prueba
+                ctx.fillStyle = '#4A90E2';
+                ctx.fillRect(180, 130, 40, 40);
+                
+                ctx.fillStyle = '#FDBCB4';
+                ctx.beginPath();
+                ctx.arc(200, 115, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Ángel', 200, 95);
+                
+                // Dibujar objetos de prueba
+                ctx.fillStyle = '#FFA500';
+                ctx.beginPath();
+                ctx.arc(100, 150, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#FFFF00';
+                ctx.fillRect(290, 130, 20, 40);
+                
+                ctx.fillStyle = 'white';
+                ctx.font = '12px Arial';
+                ctx.fillText('Cempasúchil', 100, 180);
+                ctx.fillText('Veladora', 300, 190);
+                
+                results.innerHTML = `
+                    <h3>🎮 Prueba Visual del Juego</h3>
+                    <p>Si puedes ver a Ángel (figura azul) y los objetos, el juego funcionará correctamente:</p>
+                    <div style="text-align: center; margin: 20px 0;">
+                        ${canvas.outerHTML}
+                    </div>
+                    <div class="test-result success">
+                        ✅ Renderizado de canvas funcionando correctamente
+                    </div>
+                `;
+                
+            } catch (e) {
+                results.innerHTML = `
+                    <h3>🎮 Prueba Visual del Juego</h3>
+                    <div class="test-result error">
+                        ❌ Error en la prueba visual: ${e.message}
+                    </div>
+                `;
+            }
+        }
+        
+        function showSolutions() {
+            const results = document.getElementById('results');
+            results.innerHTML = `
+                <h3>💡 Soluciones a Problemas Comunes</h3>
+                
+                <div class="test-result warning">
+                    <strong>🔧 Pantalla en blanco:</strong><br>
+                    • Actualiza tu navegador a la versión más reciente<br>
+                    • Habilita JavaScript en configuración del navegador<br>
+                    • Desactiva bloqueadores de anuncios temporalmente<br>
+                    • Prueba en modo incógnito/privado
+                </div>
+                
+                <div class="test-result warning">
+                    <strong>🎮 El juego no responde:</strong><br>
+                    • Verifica que Canvas HTML5 esté soportado<br>
+                    • Cierra otras pestañas para liberar memoria<br>
+                    • Reinicia el navegador<br>
+                    • Prueba en un navegador diferente
+                </div>
+                
+                <div class="test-result warning">
+                    <strong>📱 Problemas en móvil:</strong><br>
+                    • Usa Chrome, Safari o Firefox actualizado<br>
+                    • Activa JavaScript en configuración<br>
+                    • Verifica conexión a internet<br>
+                    • Prueba en orientación horizontal
+                </div>
+                
+                <div class="test-result success">
+                    <strong>✅ Navegadores Recomendados:</strong><br>
+                    • Chrome 80+ (Recomendado)<br>
+                    • Firefox 75+<br>
+                    • Safari 13+<br>
+                    • Edge 80+
+                </div>
+                
+                <div style="margin-top: 20px; padding: 15px; background: rgba(255,255,255,0.1); border-radius: 8px;">
+                    <h4>🆘 Si nada funciona:</h4>
+                    <p>1. Prueba la <a href="test-game.html" style="color: #FFD700;">versión de prueba simplificada</a></p>
+                    <p>2. Descarga un navegador moderno</p>
+                    <p>3. Verifica que JavaScript esté habilitado</p>
+                    <p>4. Contacta soporte técnico con los resultados del diagnóstico</p>
+                </div>
+            `;
+        }
+        
+        // Ejecutar diagnóstico automático al cargar
+        window.addEventListener('load', () => {
+            console.log('🔧 Herramienta de diagnóstico cargada');
+            setTimeout(() => {
+                document.getElementById('results').innerHTML = `
+                    <div class="test-result success">
+                        ✅ Página de diagnóstico cargada correctamente<br>
+                        Haz clic en "Ejecutar Diagnóstico" para verificar compatibilidad
+                    </div>
+                `;
+            }, 500);
+        });
+    </script>
+</body>
+</html>

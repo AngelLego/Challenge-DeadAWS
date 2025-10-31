@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌺 Altar de Almas: La Travesía de Ángel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            color: white;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #gameCanvas {
+            border: 3px solid #8B4513;
+            border-radius: 10px;
+            background: #2C1810;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            max-width: 90vw;
+            max-height: 80vh;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            max-width: 300px;
+        }
+        
+        .ui-panel {
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #ff6b35;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        
+        .btn {
+            background: #ff6b35;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .btn:hover {
+            background: #e55a2b;
+        }
+        
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: block;
+            }
+            #ui {
+                max-width: 200px;
+                font-size: 12px;
+            }
+            .ui-panel {
+                padding: 10px;
+            }
+        }
+        
+        #loadingScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .loading-text {
+            font-size: 24px;
+            margin: 20px;
+            text-align: center;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 4px solid white;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255,107,53,0.5); }
+            50% { box-shadow: 0 0 30px rgba(255,107,53,0.8); }
+        }
+        
+        .btn {
+            transition: all 0.3s ease;
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        #gameCanvas {
+            animation: glow 3s ease-in-out infinite;
+        }
+        
+        .ui-panel {
+            transition: all 0.3s ease;
+        }
+        
+        .ui-panel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        /* Mejoras responsive */
+        @media (max-width: 480px) {
+            #gameCanvas {
+                width: 95vw !important;
+                height: 60vh !important;
+            }
+            
+            .btn {
+                padding: 8px 12px;
+                font-size: 11px;
+            }
+            
+            #ui {
+                max-width: 180px;
+                font-size: 11px;
+            }
+            
+            .ui-panel {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla de carga -->
+    <div id="loadingScreen">
+        <h1>🌺 Altar de Almas 🌺</h1>
+        <div class="loading-text">Cargando tradiciones mexicanas...</div>
+        <div class="spinner"></div>
+    </div>
+
+    <div id="gameContainer" style="display: none;">
+        <canvas id="gameCanvas" width="960" height="600"></canvas>
+        
+        <!-- UI del juego -->
+        <div id="ui">
+            <div class="ui-panel">
+                <h3>🌺 Altar de Almas</h3>
+                <p>Estado: <span id="currentState">Ciudad de México</span></p>
+                <p>Objetos: <span id="itemCount">0</span>/30</p>
+                <p>Puntos: <span id="spiritualPoints">0</span></p>
+            </div>
+            
+            <div class="ui-panel" id="tutorialPanel">
+                <h4>📚 Tutorial</h4>
+                <p id="tutorialText">¡Bienvenido! Usa WASD para mover a Ángel.</p>
+            </div>
+        </div>
+        
+        <!-- Controles -->
+        <div id="controls">
+            <button class="btn" onclick="toggleInventory()">📦 Inventario</button>
+            <button class="btn" onclick="toggleMap()">🗺️ Mapa</button>
+            <button class="btn" onclick="showAltar()">🕯️ Altar</button>
+            <button class="btn" onclick="showAchievements()">🏆 Logros</button>
+            <button class="btn" onclick="showInfo()">ℹ️ Info</button>
+            <button class="btn" onclick="togglePause()">⏸️ Pausa</button>
+        </div>
+        
+        <!-- Controles móviles -->
+        <div id="mobileControls">
+            <div style="display: flex; flex-direction: column; align-items: center;">
+                <button class="btn" onclick="movePlayer(0, -1)">⬆️</button>
+                <div>
+                    <button class="btn" onclick="movePlayer(-1, 0)">⬅️</button>
+                    <button class="btn" onclick="interact()">🤝</button>
+                    <button class="btn" onclick="movePlayer(1, 0)">➡️</button>
+                </div>
+                <button class="btn" onclick="movePlayer(0, 1)">⬇️</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 🎮 ALTAR DE ALMAS - JUEGO COMPLETO FUNCIONAL
+        console.log('🌺 Iniciando Altar de Almas...');
+        
+        // Variables globales
+        let canvas, ctx, gameState, animationId;
+        
+        // Inicialización del juego
+        function initGame() {
+            try {
+                console.log('Inicializando canvas...');
+                canvas = document.getElementById('gameCanvas');
+                ctx = canvas.getContext('2d');
+                
+                if (!canvas || !ctx) {
+                    throw new Error('No se pudo inicializar el canvas');
+                }
+                
+                // Estado inicial del juego
+                gameState = {
+                    currentState: 'cdmx',
+                    player: {
+                        x: 480,
+                        y: 300,
+                        width: 40,
+                        height: 40,
+                        color: '#4A90E2',
+                        speed: 3,
+                        level: 1,
+                        experience: 0
+                    },
+                    inventory: [],
+                    spiritualPoints: 0,
+                    objects: [],
+                    keys: {},
+                    paused: false,
+                    tutorial: {
+                        step: 0,
+                        active: true
+                    },
+                    altar: {
+                        items: {},
+                        level: 1,
+                        completionPercentage: 0
+                    },
+                    achievements: [],
+                    visitedStates: ['cdmx'],
+                    totalPlayTime: 0,
+                    startTime: Date.now(),
+                    settings: {
+                        soundEnabled: true,
+                        musicEnabled: true,
+                        difficulty: 'normal'
+                    },
+                    stats: {
+                        objectsCollected: 0,
+                        statesVisited: 1,
+                        recipesLearned: 0,
+                        culturalFactsLearned: 0
+                    },
+                    gameCompleted: false
+                };
+                
+                // Estados mexicanos con datos culturales expandidos
+                window.mexicanStates = {
+                    cdmx: {
+                        name: 'Ciudad de México',
+                        color: '#8B4513',
+                        objects: [
+                            { name: 'Cempasúchil', x: 200, y: 150, type: 'flower', points: 25, collected: false },
+                            { name: 'Veladora', x: 700, y: 400, type: 'candle', points: 30, collected: false },
+                            { name: 'Pan de Muerto', x: 400, y: 500, type: 'food', points: 40, collected: false },
+                            { name: 'Agua Bendita', x: 150, y: 350, type: 'drink', points: 20, collected: false },
+                            { name: 'Sal Purificadora', x: 800, y: 200, type: 'ceremonial', points: 15, collected: false },
+                            { name: 'Retrato Familiar', x: 500, y: 100, type: 'photo', points: 45, collected: false }
+                        ],
+                        recipe: 'Tamales de Dulce',
+                        description: 'Capital de México, centro de tradiciones del Día de Muertos'
+                    },
+                    puebla: {
+                        name: 'Puebla',
+                        color: '#654321',
+                        objects: [
+                            { name: 'Mole Poblano', x: 300, y: 200, type: 'food', points: 50, collected: false },
+                            { name: 'Papel Picado', x: 600, y: 300, type: 'decoration', points: 20, collected: false },
+                            { name: 'Talavera', x: 450, y: 450, type: 'decoration', points: 35, collected: false },
+                            { name: 'Camote Poblano', x: 200, y: 400, type: 'food', points: 25, collected: false },
+                            { name: 'Rompope', x: 750, y: 150, type: 'drink', points: 30, collected: false }
+                        ],
+                        recipe: 'Mole Poblano Tradicional',
+                        description: 'Cuna del mole poblano y tradiciones coloniales'
+                    },
+                    oaxaca: {
+                        name: 'Oaxaca',
+                        color: '#8B0000',
+                        objects: [
+                            { name: 'Copal', x: 250, y: 350, type: 'incense', points: 35, collected: false },
+                            { name: 'Chocolate', x: 500, y: 180, type: 'drink', points: 30, collected: false },
+                            { name: 'Mezcal', x: 700, y: 350, type: 'drink', points: 40, collected: false },
+                            { name: 'Barro Negro', x: 150, y: 200, type: 'decoration', points: 35, collected: false },
+                            { name: 'Tejate', x: 400, y: 450, type: 'drink', points: 25, collected: false }
+                        ],
+                        recipe: 'Mole Oaxaqueño',
+                        description: 'Patrimonio Cultural de la Humanidad por sus tradiciones'
+                    },
+                    veracruz: {
+                        name: 'Veracruz',
+                        color: '#006400',
+                        objects: [
+                            { name: 'Café de Olla', x: 300, y: 250, type: 'drink', points: 30, collected: false },
+                            { name: 'Vainilla', x: 600, y: 200, type: 'ingredient', points: 35, collected: false },
+                            { name: 'Jarocho', x: 450, y: 400, type: 'decoration', points: 25, collected: false },
+                            { name: 'Totonaca', x: 200, y: 350, type: 'ceremonial', points: 40, collected: false },
+                            { name: 'Pescado Veracruzano', x: 750, y: 300, type: 'food', points: 35, collected: false }
+                        ],
+                        recipe: 'Pescado a la Veracruzana',
+                        description: 'Puerto de entrada de México, fusión de culturas'
+                    },
+                    tabasco: {
+                        name: 'Tabasco',
+                        color: '#8B008B',
+                        objects: [
+                            { name: 'Cacao Sagrado', x: 250, y: 200, type: 'ingredient', points: 45, collected: false },
+                            { name: 'Pejelagarto', x: 500, y: 350, type: 'food', points: 40, collected: false },
+                            { name: 'Pozol', x: 700, y: 250, type: 'drink', points: 30, collected: false },
+                            { name: 'Chontal', x: 350, y: 450, type: 'ceremonial', points: 35, collected: false },
+                            { name: 'Plátano Macho', x: 150, y: 400, type: 'food', points: 20, collected: false }
+                        ],
+                        recipe: 'Pejelagarto Asado',
+                        description: 'Tierra del cacao sagrado y tradiciones olmecas'
+                    },
+                    yucatan: {
+                        name: 'Yucatán',
+                        color: '#FF4500',
+                        objects: [
+                            { name: 'Cochinita Pibil', x: 400, y: 300, type: 'food', points: 50, collected: false },
+                            { name: 'Achiote', x: 200, y: 200, type: 'ingredient', points: 35, collected: false },
+                            { name: 'Xtabentún', x: 650, y: 400, type: 'drink', points: 40, collected: false },
+                            { name: 'Huipil Maya', x: 300, y: 450, type: 'decoration', points: 45, collected: false },
+                            { name: 'Mucbipollo', x: 750, y: 200, type: 'food', points: 40, collected: false },
+                            { name: 'Cenote Sagrado', x: 500, y: 150, type: 'ceremonial', points: 50, collected: false }
+                        ],
+                        recipe: 'Cochinita Pibil Tradicional',
+                        description: 'Corazón de la cultura maya, Hanal Pixán'
+                    }
+                };
+                
+                console.log('Estado del juego inicializado');
+                initializeCurrentState();
+                setupEventListeners();
+                updateUI();
+                
+                // Ocultar pantalla de carga y mostrar juego
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('gameContainer').style.display = 'flex';
+                
+                // Iniciar loop del juego
+                gameLoop();
+                
+                // Mensaje de bienvenida
+                setTimeout(() => {
+                    alert('🌺 ¡Bienvenido a Altar de Almas! 🌺\n\nEres Ángel, un joven que debe honrar a su abuela construyendo el altar de Día de Muertos más significativo.\n\n¡Usa WASD para moverte y ESPACIO para interactuar!');
+                }, 1000);
+                
+                console.log('✅ Juego inicializado correctamente');
+                
+            } catch (error) {
+                console.error('❌ Error inicializando el juego:', error);
+                document.getElementById('loadingScreen').innerHTML = `
+                    <h1>❌ Error</h1>
+                    <p>No se pudo cargar el juego: ${error.message}</p>
+                    <button onclick="location.reload()" style="padding: 10px 20px; margin-top: 20px; background: white; color: #ff6b35; border: none; border-radius: 5px; cursor: pointer;">Reintentar</button>
+                `;
+            }
+        }
+        
+        // Inicializar objetos del estado actual
+        function initializeCurrentState() {
+            const state = mexicanStates[gameState.currentState];
+            gameState.objects = JSON.parse(JSON.stringify(state.objects)); // Deep copy
+            console.log(`Cargado estado: ${state.name} con ${gameState.objects.length} objetos`);
+        }
+        
+        // Configurar event listeners
+        function setupEventListeners() {
+            // Teclado
+            document.addEventListener('keydown', (e) => {
+                gameState.keys[e.key.toLowerCase()] = true;
+                
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    interact();
+                }
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    toggleInventory();
+                }
+                if (e.key.toLowerCase() === 'm') {
+                    toggleMap();
+                }
+                if (e.key.toLowerCase() === 'i') {
+                    showInfo();
+                }
+                if (e.key === 'Escape') {
+                    togglePause();
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                gameState.keys[e.key.toLowerCase()] = false;
+            });
+            
+            // Click en canvas
+            canvas.addEventListener('click', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
+                const clickY = (e.clientY - rect.top) * (canvas.height / rect.height);
+                
+                // Mover jugador hacia el click
+                const dx = clickX - gameState.player.x;
+                const dy = clickY - gameState.player.y;
+                const distance = Math.sqrt(dx*dx + dy*dy);
+                
+                if (distance > 5) {
+                    gameState.player.x += (dx / distance) * Math.min(distance, 50);
+                    gameState.player.y += (dy / distance) * Math.min(distance, 50);
+                    
+                    // Mantener dentro del canvas
+                    gameState.player.x = Math.max(30, Math.min(canvas.width - 30, gameState.player.x));
+                    gameState.player.y = Math.max(30, Math.min(canvas.height - 30, gameState.player.y));
+                }
+            });
+        }
+        
+        // Loop principal del juego
+        function gameLoop() {
+            try {
+                update();
+                draw();
+                animationId = requestAnimationFrame(gameLoop);
+            } catch (error) {
+                console.error('Error en game loop:', error);
+                cancelAnimationFrame(animationId);
+            }
+        }
+        
+        // Actualizar lógica del juego
+        function update() {
+            if (gameState.paused) return;
+            
+            // Movimiento del jugador
+            let moved = false;
+            if (gameState.keys['w'] || gameState.keys['arrowup']) {
+                gameState.player.y = Math.max(30, gameState.player.y - gameState.player.speed);
+                moved = true;
+            }
+            if (gameState.keys['s'] || gameState.keys['arrowdown']) {
+                gameState.player.y = Math.min(canvas.height - 30, gameState.player.y + gameState.player.speed);
+                moved = true;
+            }
+            if (gameState.keys['a'] || gameState.keys['arrowleft']) {
+                gameState.player.x = Math.max(30, gameState.player.x - gameState.player.speed);
+                moved = true;
+            }
+            if (gameState.keys['d'] || gameState.keys['arrowright']) {
+                gameState.player.x = Math.min(canvas.width - 30, gameState.player.x + gameState.player.speed);
+                moved = true;
+            }
+            
+            // Actualizar tutorial si el jugador se movió
+            if (moved && gameState.tutorial.active && gameState.tutorial.step === 0) {
+                gameState.tutorial.step = 1;
+                updateTutorial();
+            }
+        }
+        
+        // Dibujar el juego
+        function draw() {
+            // Limpiar canvas
+            ctx.fillStyle = mexicanStates[gameState.currentState].color;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Dibujar decoración de fondo
+            drawBackground();
+            
+            // Dibujar objetos recolectables
+            gameState.objects.forEach(obj => {
+                if (!obj.collected) {
+                    drawObject(obj);
+                }
+            });
+            
+            // Dibujar jugador (Ángel)
+            drawPlayer();
+            
+            // Verificar colisiones y mostrar indicadores
+            checkCollisions();
+            
+            // Dibujar UI de pausa
+            if (gameState.paused) {
+                drawPauseScreen();
+            }
+        }
+        
+        function drawBackground() {
+            // Patrón de papel picado
+            ctx.fillStyle = 'rgba(255, 107, 53, 0.2)';
+            for (let i = 0; i < 5; i++) {
+                ctx.fillRect(i * 200, 0, 20, canvas.height);
+            }
+            
+            // Flores decorativas
+            ctx.fillStyle = 'rgba(255, 165, 0, 0.3)';
+            for (let i = 0; i < 8; i++) {
+                const x = (i * 120) + 60;
+                const y = 50;
+                drawFlower(x, y, 15);
+            }
+        }
+        
+        function drawFlower(x, y, size) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 165, 0, 0.5)';
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const angle = (i * Math.PI) / 4;
+                const petalX = x + Math.cos(angle) * size;
+                const petalY = y + Math.sin(angle) * size;
+                ctx.moveTo(x, y);
+                ctx.arc(petalX, petalY, size/3, 0, Math.PI * 2);
+            }
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        function drawObject(obj) {
+            ctx.save();
+            
+            // Efecto de brillo
+            ctx.shadowColor = '#FFD700';
+            ctx.shadowBlur = 15;
+            
+            // Dibujar objeto según tipo
+            switch(obj.type) {
+                case 'flower':
+                    ctx.fillStyle = '#FFA500';
+                    drawFlower(obj.x, obj.y, 20);
+                    break;
+                case 'candle':
+                    ctx.fillStyle = '#FFFF00';
+                    ctx.fillRect(obj.x - 10, obj.y - 20, 20, 40);
+                    // Llama
+                    ctx.fillStyle = '#FF4500';
+                    ctx.beginPath();
+                    ctx.arc(obj.x, obj.y - 25, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                case 'food':
+                    ctx.fillStyle = '#8B4513';
+                    ctx.beginPath();
+                    ctx.arc(obj.x, obj.y, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                case 'decoration':
+                    ctx.fillStyle = '#FF69B4';
+                    ctx.fillRect(obj.x - 15, obj.y - 10, 30, 20);
+                    break;
+                case 'incense':
+                    ctx.fillStyle = '#8A2BE2';
+                    ctx.fillRect(obj.x - 5, obj.y - 15, 10, 30);
+                    break;
+                case 'drink':
+                    ctx.fillStyle = '#654321';
+                    ctx.fillRect(obj.x - 12, obj.y - 15, 24, 30);
+                    break;
+            }
+            
+            // Texto del objeto
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            ctx.strokeText(obj.name, obj.x, obj.y + 35);
+            ctx.fillText(obj.name, obj.x, obj.y + 35);
+            
+            ctx.restore();
+        }
+        
+        function drawPlayer() {
+            ctx.save();
+            
+            // Sombra del jugador
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.arc(gameState.player.x, gameState.player.y + 25, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Cuerpo de Ángel
+            ctx.fillStyle = gameState.player.color;
+            ctx.fillRect(
+                gameState.player.x - gameState.player.width/2,
+                gameState.player.y - gameState.player.height/2,
+                gameState.player.width,
+                gameState.player.height
+            );
+            
+            // Cabeza
+            ctx.fillStyle = '#FDBCB4';
+            ctx.beginPath();
+            ctx.arc(gameState.player.x, gameState.player.y - 25, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Nombre del jugador
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            ctx.strokeText('Ángel', gameState.player.x, gameState.player.y - 45);
+            ctx.fillText('Ángel', gameState.player.x, gameState.player.y - 45);
+            
+            ctx.restore();
+        }
+        
+        function checkCollisions() {
+            gameState.objects.forEach(obj => {
+                if (!obj.collected) {
+                    const distance = Math.sqrt(
+                        Math.pow(gameState.player.x - obj.x, 2) + 
+                        Math.pow(gameState.player.y - obj.y, 2)
+                    );
+                    
+                    if (distance < 50) {
+                        // Mostrar indicador de interacción
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                        ctx.strokeStyle = 'black';
+                        ctx.lineWidth = 2;
+                        ctx.font = 'bold 14px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.strokeText('Presiona ESPACIO', obj.x, obj.y - 50);
+                        ctx.fillText('Presiona ESPACIO', obj.x, obj.y - 50);
+                        ctx.restore();
+                    }
+                }
+            });
+        }
+        
+        function drawPauseScreen() {
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.8)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 48px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('⏸️ PAUSA', canvas.width/2, canvas.height/2);
+            
+            ctx.font = '20px Arial';
+            ctx.fillText('Presiona ESC para continuar', canvas.width/2, canvas.height/2 + 50);
+            ctx.restore();
+        }
+        
+        // Funciones de interacción
+        function interact() {
+            gameState.objects.forEach(obj => {
+                if (!obj.collected) {
+                    const distance = Math.sqrt(
+                        Math.pow(gameState.player.x - obj.x, 2) + 
+                        Math.pow(gameState.player.y - obj.y, 2)
+                    );
+                    
+                    if (distance < 50) {
+                        collectObject(obj);
+                    }
+                }
+            });
+        }
+        
+        function collectObject(obj) {
+            obj.collected = true;
+            gameState.inventory.push(obj);
+            gameState.spiritualPoints += obj.points;
+            gameState.stats.objectsCollected++;
+            gameState.stats.culturalFactsLearned++;
+            
+            // Verificar si se alcanzaron 30 objetos (juego completo)
+            if (gameState.stats.objectsCollected >= 30) {
+                checkGameCompletion();
+            }
+            
+            updateUI();
+            showCulturalInfo(obj);
+            checkAchievements();
+            saveGame(); // Guardar progreso
+            
+            // Avanzar tutorial
+            if (gameState.tutorial.active && gameState.tutorial.step === 1) {
+                gameState.tutorial.step = 2;
+                updateTutorial();
+            }
+            
+            // Efecto visual mejorado
+            createCollectionParticles(obj.x, obj.y);
+        }
+        
+        function hasObjectsInCurrentState() {
+            return gameState.objects.some(obj => !obj.collected);
+        }
+        
+        function checkGameCompletion() {
+            if (gameState.stats.objectsCollected >= 30 && !gameState.gameCompleted) {
+                gameState.gameCompleted = true;
+                gameState.paused = true;
+                
+                // Mostrar mensaje de felicitación
+                setTimeout(() => {
+                    const completionMessage = `🌺 ¡FELICIDADES! 🌺
+                    
+¡Tu altar está completo!
+
+Has recolectado ${gameState.stats.objectsCollected} objetos culturales y honrado la memoria de tu abuela con un hermoso altar del Día de Muertos.
+
+🕯️ El espíritu de la abuela sonríe desde el más allá
+🌼 Las tradiciones mexicanas viven en tu corazón
+✨ Has completado tu travesía espiritual
+
+¡Gracias por preservar nuestras tradiciones!`;
+                    
+                    alert(completionMessage);
+                    
+                    // Ofrecer opciones al jugador
+                    const continueGame = confirm("¿Te gustaría continuar explorando México para aprender más tradiciones?");
+                    
+                    if (continueGame) {
+                        gameState.paused = false;
+                        gameState.gameCompleted = false; // Permitir continuar jugando
+                        suggestStateChange();
+                    } else {
+                        // Mostrar estadísticas finales
+                        showFinalStats();
+                    }
+                }, 1000);
+            }
+        }
+        
+        function showFinalStats() {
+            const playTime = Math.round((Date.now() - gameState.startTime) / 60000);
+            const finalStats = `🏆 ESTADÍSTICAS FINALES 🏆
+
+⏱️ Tiempo jugado: ${playTime} minutos
+📦 Objetos recolectados: ${gameState.stats.objectsCollected}
+🌟 Puntos espirituales: ${gameState.spiritualPoints}
+🗺️ Estados visitados: ${gameState.stats.statesVisited}/6
+📚 Hechos culturales aprendidos: ${gameState.stats.culturalFactsLearned}
+🏅 Logros desbloqueados: ${gameState.achievements.length}
+
+¡Gracias por jugar Altar de Almas!
+Has ayudado a preservar las tradiciones mexicanas.`;
+            
+            alert(finalStats);
+        }
+        
+        function suggestStateChange() {
+            const unvisitedStates = Object.keys(mexicanStates).filter(
+                stateKey => !gameState.visitedStates.includes(stateKey)
+            );
+            
+            if (unvisitedStates.length > 0) {
+                const randomState = unvisitedStates[Math.floor(Math.random() * unvisitedStates.length)];
+                const stateName = mexicanStates[randomState].name;
+                
+                setTimeout(() => {
+                    if (confirm(`🗺️ ¡Has recolectado muchos objetos aquí!\n\n¿Te gustaría explorar ${stateName} para encontrar más tradiciones culturales?\n\n¡Cada estado tiene objetos únicos y recetas especiales!`)) {
+                        gameState.currentState = randomState;
+                        if (!gameState.visitedStates.includes(randomState)) {
+                            gameState.visitedStates.push(randomState);
+                            gameState.stats.statesVisited++;
+                        }
+                        initializeCurrentState();
+                        gameState.player.x = 100;
+                        gameState.player.y = 300;
+                        updateUI();
+                        showMessage(`¡Bienvenido a ${stateName}! 🌟`);
+                    }
+                }, 1000);
+            }
+        }
+        
+        function createCollectionParticles(x, y) {
+            // Crear partículas doradas mejoradas
+            for (let i = 0; i < 15; i++) {
+                setTimeout(() => {
+                    const particle = {
+                        x: x + (Math.random() - 0.5) * 60,
+                        y: y + (Math.random() - 0.5) * 60,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        life: 1.0,
+                        size: Math.random() * 8 + 4
+                    };
+                    
+                    animateParticle(particle);
+                }, i * 30);
+            }
+        }
+        
+        function animateParticle(particle) {
+            const animate = () => {
+                if (particle.life <= 0) return;
+                
+                ctx.save();
+                ctx.globalAlpha = particle.life;
+                ctx.fillStyle = '#FFD700';
+                ctx.shadowColor = '#FFD700';
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+                
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.vy += 0.1; // Gravedad
+                particle.life -= 0.02;
+                particle.size *= 0.98;
+                
+                if (particle.life > 0) {
+                    requestAnimationFrame(animate);
+                }
+            };
+            animate();
+        }
+        
+        function showCulturalInfo(obj) {
+            const info = getCulturalInfo(obj);
+            document.getElementById('tutorialText').innerHTML = `
+                <strong>¡${obj.name} recolectado!</strong><br>
+                ${info}<br>
+                <em>+${obj.points} puntos espirituales</em>
+            `;
+        }
+        
+        function getCulturalInfo(obj) {
+            const culturalInfo = {
+                'Cempasúchil': 'La flor de cempasúchil guía a las almas con su aroma y color dorado brillante.',
+                'Veladora': 'Las velas iluminan el camino de regreso para las almas de los difuntos.',
+                'Pan de Muerto': 'El pan de muerto representa el ciclo de la vida y la muerte.',
+                'Mole Poblano': 'El mole poblano es el platillo nacional de México, creado en Puebla.',
+                'Papel Picado': 'El papel picado representa la alegría de la vida y la fragilidad de la existencia.',
+                'Copal': 'El copal purifica el ambiente y crea un puente entre mundos.',
+                'Chocolate': 'El chocolate era considerado sagrado por los aztecas y se ofrece a los difuntos.'
+            };
+            
+            return culturalInfo[obj.name] || 'Un elemento importante para el altar del Día de Muertos.';
+        }
+        
+        function updateTutorial() {
+            if (!gameState.tutorial.active) return;
+            
+            const tutorials = [
+                "¡Bienvenido a Altar de Almas! Usa WASD para mover a Ángel.",
+                "¡Bien! Ahora acércate a los objetos brillantes y presiona ESPACIO.",
+                "¡Excelente! Cada objeto tiene un significado cultural especial.",
+                "Recolecta más objetos para ganar puntos espirituales.",
+                "¡Explora diferentes estados de México! Usa el botón Mapa."
+            ];
+            
+            if (gameState.tutorial.step < tutorials.length) {
+                document.getElementById('tutorialText').textContent = tutorials[gameState.tutorial.step];
+            } else {
+                gameState.tutorial.active = false;
+                document.getElementById('tutorialPanel').style.display = 'none';
+            }
+        }
+        
+        function updateUI() {
+            document.getElementById('currentState').textContent = mexicanStates[gameState.currentState].name;
+            document.getElementById('itemCount').textContent = gameState.inventory.length;
+            document.getElementById('spiritualPoints').textContent = gameState.spiritualPoints;
+        }
+        
+        // Funciones de UI
+        function toggleInventory() {
+            if (gameState.inventory.length === 0) {
+                alert('Tu inventario está vacío. ¡Recolecta objetos culturales!');
+                return;
+            }
+            
+            let inventoryText = '📦 INVENTARIO:\n\n';
+            gameState.inventory.forEach(item => {
+                inventoryText += `🌟 ${item.name} (+${item.points} puntos)\n`;
+            });
+            inventoryText += `\n✨ Total: ${gameState.spiritualPoints} puntos espirituales`;
+            
+            alert(inventoryText);
+        }
+        
+        function toggleMap() {
+            let mapText = '🗺️ MAPA DE MÉXICO - ESTADOS DISPONIBLES:\n\n';
+            
+            Object.keys(mexicanStates).forEach(key => {
+                const state = mexicanStates[key];
+                const current = key === gameState.currentState ? '👈 ACTUAL' : '';
+                const visited = gameState.visitedStates.includes(key) ? '✅' : '🔒';
+                const objectCount = state.objects.filter(obj => !obj.collected).length;
+                
+                mapText += `${visited} ${state.name} ${current}\n`;
+                mapText += `   ${state.description}\n`;
+                mapText += `   🎯 Objetos disponibles: ${objectCount}\n`;
+                mapText += `   🍲 Receta: ${state.recipe}\n\n`;
+            });
+            
+            mapText += '📍 Estados disponibles para viajar:\n';
+            mapText += '• Ciudad de México (CDMX)\n';
+            mapText += '• Puebla\n';
+            mapText += '• Oaxaca\n';
+            mapText += '• Veracruz\n';
+            mapText += '• Tabasco\n';
+            mapText += '• Yucatán\n\n';
+            
+            const newState = prompt(mapText + '✈️ Escribe el nombre del estado para viajar:');
+            
+            if (newState) {
+                const stateKey = Object.keys(mexicanStates).find(key => 
+                    mexicanStates[key].name.toLowerCase().includes(newState.toLowerCase()) ||
+                    key.toLowerCase().includes(newState.toLowerCase())
+                );
+                
+                if (stateKey && stateKey !== gameState.currentState) {
+                    // Agregar a estados visitados
+                    if (!gameState.visitedStates.includes(stateKey)) {
+                        gameState.visitedStates.push(stateKey);
+                        gameState.stats.statesVisited++;
+                    }
+                    
+                    gameState.currentState = stateKey;
+                    initializeCurrentState();
+                    gameState.player.x = 100;
+                    gameState.player.y = 300;
+                    updateUI();
+                    checkAchievements();
+                    saveGame();
+                    
+                    showMessage(`🌟 ¡Bienvenido a ${mexicanStates[stateKey].name}! 🌟`);
+                    
+                    // Mostrar información cultural del estado
+                    setTimeout(() => {
+                        showStateInfo(stateKey);
+                    }, 2000);
+                } else if (stateKey === gameState.currentState) {
+                    alert('Ya estás en este estado. ¡Explora y recolecta objetos!');
+                } else {
+                    alert('Estado no encontrado. Verifica el nombre e intenta de nuevo.');
+                }
+            }
+        }
+        
+        function showStateInfo(stateKey) {
+            const state = mexicanStates[stateKey];
+            const culturalFacts = {
+                cdmx: 'La Ciudad de México es el centro político y cultural del país. Sus tradiciones del Día de Muertos combinan elementos prehispánicos con influencias coloniales.',
+                puebla: 'Puebla es conocida como la "Ciudad de los Ángeles". Aquí nació el mole poblano en el Convento de Santa Rosa, platillo que se ofrenda a los difuntos.',
+                oaxaca: 'Oaxaca es Patrimonio Cultural de la Humanidad por sus tradiciones del Día de Muertos. Los zapotecos y mixtecos mantienen rituales ancestrales únicos.',
+                veracruz: 'Veracruz, puerto de entrada de México, mezcla tradiciones indígenas, africanas y españolas. El son jarocho acompaña las celebraciones.',
+                tabasco: 'Tabasco es la tierra del cacao sagrado. Los olmecas, primera gran civilización mesoamericana, consideraban el cacao alimento de los dioses.',
+                yucatan: 'En Yucatán se celebra el Hanal Pixán (comida de las almas). Los mayas creen que las almas regresan en diferentes días según su edad.'
+            };
+            
+            alert(`📚 INFORMACIÓN CULTURAL\n\n🏛️ ${state.name}\n\n${culturalFacts[stateKey]}\n\n🍲 Receta tradicional: ${state.recipe}\n\n🌟 ¡Explora y descubre los tesoros culturales de este estado!`);
+        }
+        
+        function showInfo() {
+            const state = mexicanStates[gameState.currentState];
+            alert(`ℹ️ INFORMACIÓN CULTURAL\n\n📍 ${state.name}\n\n${state.description}\n\n🍲 Receta tradicional: ${state.recipe}\n\n🌟 Objetos disponibles: ${state.objects.length}`);
+        }
+        
+        function togglePause() {
+            gameState.paused = !gameState.paused;
+        }
+        
+        // Sistema de altar interactivo
+        function showAltar() {
+            if (gameState.inventory.length === 0) {
+                alert('🕯️ ALTAR VACÍO\n\n¡Necesitas recolectar objetos culturales para construir tu altar!\n\nExplora los estados de México y recolecta elementos tradicionales.');
+                return;
+            }
+            
+            let altarText = '🕯️ CONSTRUCCIÓN DEL ALTAR\n\n';
+            altarText += '📊 Estado actual:\n';
+            altarText += `• Objetos disponibles: ${gameState.inventory.length}\n`;
+            altarText += `• Puntos espirituales: ${gameState.spiritualPoints}\n`;
+            altarText += `• Nivel del altar: ${gameState.altar.level}\n\n`;
+            
+            altarText += '🌟 Objetos en tu inventario:\n';
+            gameState.inventory.forEach((item, index) => {
+                altarText += `${index + 1}. ${item.name} (+${item.points} puntos)\n`;
+            });
+            
+            altarText += '\n🎯 Elementos tradicionales necesarios:\n';
+            altarText += '• Fotografía del difunto\n';
+            altarText += '• Velas o veladoras\n';
+            altarText += '• Flores de cempasúchil\n';
+            altarText += '• Copal o incienso\n';
+            altarText += '• Agua fresca\n';
+            altarText += '• Comida tradicional\n';
+            altarText += '• Sal purificadora\n';
+            
+            // Calcular completitud del altar
+            const essentialTypes = ['photo', 'candle', 'flower', 'incense', 'drink', 'food', 'ceremonial'];
+            const presentTypes = [...new Set(gameState.inventory.map(item => item.type))];
+            const completionPercentage = Math.round((presentTypes.length / essentialTypes.length) * 100);
+            gameState.altar.completionPercentage = completionPercentage;
+            
+            altarText += `\n✨ Completitud del altar: ${completionPercentage}%`;
+            
+            if (completionPercentage >= 70) {
+                altarText += '\n\n🌺 ¡Tu altar está casi completo! El espíritu de la abuela está cerca...';
+            } else if (completionPercentage >= 40) {
+                altarText += '\n\n🕯️ Tu altar está tomando forma. Sigue recolectando elementos.';
+            } else {
+                altarText += '\n\n🌱 Tu altar está comenzando. ¡Explora más estados para encontrar elementos!';
+            }
+            
+            alert(altarText);
+        }
+        
+        function showAchievements() {
+            let achievementsText = '🏆 LOGROS DESBLOQUEADOS\n\n';
+            
+            const allAchievements = [
+                { id: 'first_collection', name: 'Primer Recolector', description: 'Recolecta tu primer objeto cultural' },
+                { id: 'explorer', name: 'Explorador de México', description: 'Visita 3 estados diferentes' },
+                { id: 'spiritual_master', name: 'Maestro Espiritual', description: 'Alcanza 100 puntos espirituales' },
+                { id: 'cultural_scholar', name: 'Erudito Cultural', description: 'Aprende 10 hechos culturales' },
+                { id: 'altar_master', name: 'Maestro del Altar', description: 'Completa tu primer altar tradicional' }
+            ];
+            
+            let unlockedCount = 0;
+            allAchievements.forEach(achievement => {
+                if (gameState.achievements.includes(achievement.id)) {
+                    achievementsText += `✅ ${achievement.name}\n   ${achievement.description}\n\n`;
+                    unlockedCount++;
+                } else {
+                    achievementsText += `🔒 ${achievement.name}\n   ${achievement.description}\n\n`;
+                }
+            });
+            
+            achievementsText += `📊 Progreso: ${unlockedCount}/${allAchievements.length} logros desbloqueados\n\n`;
+            
+            achievementsText += '📈 ESTADÍSTICAS:\n';
+            achievementsText += `• Objetos recolectados: ${gameState.stats.objectsCollected}\n`;
+            achievementsText += `• Estados visitados: ${gameState.stats.statesVisited}/6\n`;
+            achievementsText += `• Hechos culturales aprendidos: ${gameState.stats.culturalFactsLearned}\n`;
+            achievementsText += `• Tiempo jugado: ${Math.round((Date.now() - gameState.startTime) / 60000)} minutos`;
+            
+            alert(achievementsText);
+        }
+        
+        function showMessage(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0,0,0,0.9);
+                color: white;
+                padding: 20px;
+                border-radius: 10px;
+                border: 3px solid #ff6b35;
+                z-index: 1500;
+                max-width: 400px;
+                text-align: center;
+                font-size: 18px;
+                box-shadow: 0 0 30px rgba(255,107,53,0.5);
+            `;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    document.body.removeChild(notification);
+                }
+            }, 3000);
+        }
+        
+        // Controles móviles
+        function movePlayer(dx, dy) {
+            if (gameState.paused) return;
+            
+            gameState.player.x = Math.max(30, Math.min(canvas.width - 30, gameState.player.x + dx * 30));
+            gameState.player.y = Math.max(30, Math.min(canvas.height - 30, gameState.player.y + dy * 30));
+        }
+        
+        // Sistema de guardado automático
+        function saveGame() {
+            try {
+                const saveData = {
+                    gameState: gameState,
+                    timestamp: Date.now(),
+                    version: '1.0.0'
+                };
+                localStorage.setItem('altarDeAlmas_save', JSON.stringify(saveData));
+                console.log('✅ Juego guardado automáticamente');
+                return true;
+            } catch (e) {
+                console.warn('⚠️ No se pudo guardar:', e.message);
+                return false;
+            }
+        }
+        
+        function loadGame() {
+            try {
+                const saveData = localStorage.getItem('altarDeAlmas_save');
+                if (saveData) {
+                    const parsed = JSON.parse(saveData);
+                    if (parsed.gameState) {
+                        // Merge saved data with current state
+                        Object.assign(gameState, parsed.gameState);
+                        console.log('✅ Juego cargado desde guardado anterior');
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.warn('⚠️ No se pudo cargar guardado:', e.message);
+            }
+            return false;
+        }
+        
+        // Auto-save cada 30 segundos
+        setInterval(() => {
+            if (gameState && !gameState.paused) {
+                saveGame();
+            }
+        }, 30000);
+        
+        // Guardar al cerrar la página
+        window.addEventListener('beforeunload', () => {
+            saveGame();
+        });
+        
+        // Sistema de logros
+        function checkAchievements() {
+            const achievements = [
+                {
+                    id: 'first_collection',
+                    name: 'Primer Recolector',
+                    description: 'Recolecta tu primer objeto cultural',
+                    condition: () => gameState.stats.objectsCollected >= 1
+                },
+                {
+                    id: 'explorer',
+                    name: 'Explorador de México',
+                    description: 'Visita 3 estados diferentes',
+                    condition: () => gameState.stats.statesVisited >= 3
+                },
+                {
+                    id: 'spiritual_master',
+                    name: 'Maestro Espiritual',
+                    description: 'Alcanza 100 puntos espirituales',
+                    condition: () => gameState.spiritualPoints >= 100
+                },
+                {
+                    id: 'cultural_scholar',
+                    name: 'Erudito Cultural',
+                    description: 'Aprende 10 hechos culturales',
+                    condition: () => gameState.stats.culturalFactsLearned >= 10
+                },
+                {
+                    id: 'altar_master',
+                    name: 'Maestro del Altar',
+                    description: 'Completa tu primer altar tradicional',
+                    condition: () => gameState.altar.completionPercentage >= 100
+                }
+            ];
+            
+            achievements.forEach(achievement => {
+                if (!gameState.achievements.includes(achievement.id) && achievement.condition()) {
+                    gameState.achievements.push(achievement.id);
+                    showAchievement(achievement);
+                }
+            });
+        }
+        
+        function showAchievement(achievement) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #FFD700, #FFA500);
+                color: #8B4513;
+                padding: 20px;
+                border-radius: 10px;
+                border: 3px solid #8B4513;
+                z-index: 2000;
+                max-width: 300px;
+                box-shadow: 0 0 20px rgba(255,215,0,0.5);
+                animation: slideIn 0.5s ease-out;
+            `;
+            
+            notification.innerHTML = `
+                <div style="font-size: 18px; font-weight: bold; margin-bottom: 5px;">
+                    🏆 ¡Logro Desbloqueado!
+                </div>
+                <div style="font-size: 16px; font-weight: bold; color: #8B4513;">
+                    ${achievement.name}
+                </div>
+                <div style="font-size: 14px; margin-top: 5px;">
+                    ${achievement.description}
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    document.body.removeChild(notification);
+                }
+            }, 5000);
+        }
+        
+        // Inicializar cuando la página cargue
+        window.addEventListener('load', () => {
+            console.log('Página cargada, inicializando juego...');
+            setTimeout(() => {
+                loadGame(); // Cargar datos guardados
+                initGame();
+            }, 500);
+        });
+        
+        // Manejo de errores globales
+        window.addEventListener('error', (e) => {
+            console.error('Error global:', e.error);
+            document.getElementById('loadingScreen').innerHTML = `
+                <h1>❌ Error</h1>
+                <p>Se produjo un error: ${e.message}</p>
+                <button onclick="location.reload()" style="padding: 10px 20px; margin-top: 20px; background: white; color: #ff6b35; border: none; border-radius: 5px; cursor: pointer;">Reintentar</button>
+            `;
+        });
+        
+    </script>
+</body>
+</html>
